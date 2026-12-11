@@ -12,11 +12,15 @@ Effective node capabilities are `CapabilitySet::effective($installed, $enabled, 
 | `RevocationLog` | Append one signed revocation | Registry capability | Registry module | `MembershipRejected` | Duplicate serials are refused by the implementation |
 | `Signer` | Detached signature with a local key | Publishers | OpenSSL or JWS adapter | `MembershipRejected` | Key material stays in the adapter |
 | `SignatureVerifier` | Check a `SignedDocument` against a `TrustAnchor` | Every member | Same algorithm family, verify only | `MembershipRejected` | Public anchor only |
-| `TrustPolicy` | Map credential, anchor, time, and optional revocation to `MembershipState` | Every member | Policy object, no I/O | Return `Untrusted` when revocation data is stale | Does not itself verify bytes |
+| `TrustPolicy` | Map credential, anchor, time, and a `RevocationObservation` to `MembershipState` | Every member | Policy object, no I/O | `StaleRevocation` or `RevocationUnavailable` when freshness fails; both fail closed | Does not itself verify bytes or fetch revocations |
 | `UserAuthenticator` | `UnverifiedMaterial` to `VerifiedUserContext` | Aggregator and business capabilities | Adapter over GEMVC JWT or another issuer | `AuthenticationFailed` | Cannot return a context for bad material |
-| `WorkloadAuthenticator` | `UnverifiedMaterial` to `VerifiedWorkloadContext` | Peers | Membership JWS or, temporarily, family HMAC | `AuthenticationFailed` | Workload is not a user |
+| `WorkloadAuthenticator` | `UnverifiedMaterial` plus `WorkloadAuthenticationContext` to `VerifiedWorkloadContext` | Peers | Membership JWS or, temporarily, family HMAC | `AuthenticationFailed` | Expected network, audience, destination, time, and optional request binding come from local policy. Headers are not identity |
 | `PermissionEvaluator` | Verified subject plus `AuthorizationPolicy` to Allow or Deny | Aggregator and business capabilities | One evaluator | May throw `AuthorizationDenied` | Resource ownership is outside this method |
 | `ReplayGuard` | Accept a nonce once | Enrollment and workload auth | Local nonce store | `ReplayRejectedException` | Window length is an implementation property |
+
+`RevocationObservation` distinguishes verified absence, an effective revocation, stale revocation information, and unavailable or unverified revocation information. `freshUntil` is required for the first three and absent for the last. `TrustPolicy` does not fetch that observation.
+
+`WorkloadAuthenticationContext` is the expected network, audience, destination service, current time, and an optional request binding. The authenticator must match those values and must not accept identity from caller-supplied headers. `UserAuthenticator` remains a separate interface.
 
 `DelegatedUserContext` is a pair of already verified objects. There is no constructor from headers.
 

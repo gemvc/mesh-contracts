@@ -7,7 +7,8 @@ namespace Gemvc\Mesh\Contracts\Security;
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 
 /**
- * Bytes plus a detached signature. Holding this object does not mean the signature was checked.
+ * Payload JSON plus a detached JWS. The payload is the JWS payload and is not embedded in the signature.
+ * Holding this object does not mean the signature was checked.
  * Verifiers return domain objects only after a successful check.
  */
 final readonly class SignedDocument

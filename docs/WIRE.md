@@ -4,7 +4,11 @@ JSON objects, UTF-8. Timestamps are ISO-8601 with a zero offset (`2026-12-11T18:
 
 Signature boundary: the signed bytes are the canonical JSON payload. The signature is detached.
 
-Provisional, not finalized: encoding of the detached signature is a JWS detached signature (RFC 7515). The first implementation should use RS256. Ed25519 remains an open choice. `Signature.algorithm` carries the name so verifiers can refuse an unexpected algorithm. This package does not implement either algorithm.
+Detached signature representation for schema version 1 is the compact JWS form from RFC 7515: `BASE64URL(protected header)..BASE64URL(signature)`. The payload slot stays empty. The payload JSON is a separate field. `Signature.detachedJws` is that complete string. `Signature::encodedSignature()` is only the third segment. Raw signature bytes are the base64url decoding of that segment and are not stored on the DTO. A verifier decodes them. The header `alg` and `kid` must match the DTO fields. That match is structural, not cryptographic verification.
+
+The algorithm id is a string, not an enum. RS256 is the algorithm the first implementation is expected to use. Ed25519 remains an open choice. This package implements neither.
+
+This wire format is specified so two later adapters can target the same fields. It is not production-qualified until those adapters interoperate.
 
 Private keys are not fields in any document below.
 
@@ -12,9 +16,11 @@ Private keys are not fields in any document below.
 
 Required: `manifest_version` (1), `network_id`, `service_id`, `contract_version`, `revision` (integer ≥ 1), `not_before`, `not_after`, `transports` (non-empty, each `http`, `message`, or `event`), `endpoints` (possibly empty), `public_keys` (non-empty).
 
-`public_keys[]`: `kid`, `alg`, `public` (public PEM or certificate text).
+`public_keys[]`: `kid`, `alg`, `public` (public PEM or certificate text). Rejecting a PEM `PRIVATE KEY` label is a lexical check. It is not cryptographic validation. A future identity implementation must verify the actual public key or certificate. Private keys must never be published.
 
 `endpoints[]`: `api_service`, `api_method`, `http_method`, `transport`, `path`, `auth` (`public`, `user`, `workload`, `user_and_workload`), `permissions` (required non-empty unless `auth` is `public`), `input_schema` (JSON Schema object), `output_schema`, `idempotent` (boolean).
+
+A schema object in this version is a JSON object with either a non-empty string `$ref`, or a string `type` of `null`, `boolean`, `object`, `array`, `number`, `integer`, or `string`. A union `type` array is outside schema version 1. The DTO check is lexical. It is not a full JSON Schema validator.
 
 Unknown `auth` or a non-public endpoint with no permissions is a reject.
 
@@ -26,7 +32,9 @@ Required: `service_id`, `instance_id`, `definition_revision`, `base_url`, `not_a
 
 ## Membership credential
 
-Required: `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `not_before`, `not_after`.
+Required: `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `authorized_capabilities`, `not_before`, `not_after`.
+
+`authorized_capabilities` is a list of capability names (`business`, `aggregator`, `registry`, `discovery`, `synchronous_communication`, `message_publish`, `message_consume`, `event_publish`, `event_consume`, `synchronization`, `documentation`). Duplicates are invalid. An empty list authorizes nothing. Aggregator and registry are separate names, so one can be present without the other. These names are the network grant. They are not effective capabilities. Effective use is still installed modules ∩ enabled configuration ∩ this list. Configuration cannot add a name that is absent here.
 
 No private key and no raw shared secret.
 
@@ -34,7 +42,7 @@ No private key and no raw shared secret.
 
 The HTTP request line and body are the GEMVC request to `{base_url}{path}` from the instance record and the endpoint descriptor.
 
-Headers below are unverified transport data. Verified identity is established by the authenticator, not by the presence of a header.
+Headers below are unverified transport data. Verified identity is established by the authenticator, not by the presence of a header. `HeaderMap` compares names case-insensitively and keeps the original spelling. Repeated names stay repeated entries. Values are not joined with a comma, because joining would change the meaning of headers that HTTP does not combine that way. A forwarder copies the entries in order. It does not invent a combined value, and it does not read identity from the map.
 
 | Header | Required | Meaning |
 |---|---|---|

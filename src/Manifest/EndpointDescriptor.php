@@ -6,6 +6,7 @@ namespace Gemvc\Mesh\Contracts\Manifest;
 
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 use Gemvc\Mesh\Contracts\Security\AuthorizationPolicy;
+use Gemvc\Mesh\Contracts\Support\JsonSchema;
 
 /**
  * One explicitly published endpoint. Unpublished PHP methods have no descriptor.
@@ -39,15 +40,6 @@ final readonly class EndpointDescriptor
 
     private static function assertJsonSchema(string $json, string $label): void
     {
-        if ($json === '' || strlen($json) > 65536) {
-            throw new InvalidContractException($label . ' schema must be 1 byte to 64 KiB of JSON.');
-        }
-        if (str_contains($json, '<?php')) {
-            throw new InvalidContractException($label . ' schema must be data, not PHP source.');
-        }
-        json_decode($json, true, 64);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new InvalidContractException($label . ' schema must be JSON.');
-        }
+        JsonSchema::assertObject($json, $label, 65536);
     }
 }

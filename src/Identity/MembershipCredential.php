@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace Gemvc\Mesh\Contracts\Identity;
 
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
+use Gemvc\Mesh\Contracts\Node\CapabilitySet;
+use Gemvc\Mesh\Contracts\Node\NodeCapability;
 use Gemvc\Mesh\Contracts\Support\UtcTimestamp;
 
 /**
- * Binds one instance of one service to one public key id inside one network.
+ * Binds one instance of one service to one public key id, a validity period,
+ * and the capabilities the network has authorized.
  * The private key is intentionally absent.
+ * Authorized capabilities are not effective capabilities. Effective use still requires
+ * the installed module and the enabled configuration as well.
  */
 final readonly class MembershipCredential
 {
@@ -19,6 +24,7 @@ final readonly class MembershipCredential
         public ServiceId $serviceId,
         public InstanceId $instanceId,
         public KeyId $publicKeyId,
+        public CapabilitySet $authorizedCapabilities,
         public UtcTimestamp $notBefore,
         public UtcTimestamp $notAfter,
     ) {
@@ -30,5 +36,10 @@ final readonly class MembershipCredential
     public function covers(UtcTimestamp $now): bool
     {
         return !$now->isBefore($this->notBefore) && $now->isBefore($this->notAfter);
+    }
+
+    public function authorizes(NodeCapability $capability): bool
+    {
+        return $this->authorizedCapabilities->allows($capability);
     }
 }

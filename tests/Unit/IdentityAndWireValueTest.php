@@ -14,6 +14,7 @@ use Gemvc\Mesh\Contracts\Identity\ServiceId;
 use Gemvc\Mesh\Contracts\Identity\TrustAnchor;
 use Gemvc\Mesh\Contracts\Registry\InstanceRecord;
 use Gemvc\Mesh\Contracts\Identity\Revision;
+use Gemvc\Mesh\Contracts\Node\CapabilitySet;
 use Gemvc\Mesh\Contracts\Security\Signature;
 use Gemvc\Mesh\Contracts\Security\SignedDocument;
 use Gemvc\Mesh\Contracts\Support\PublicMaterial;
@@ -50,6 +51,7 @@ final class IdentityAndWireValueTest extends TestCase
             new ServiceId('payment'),
             new InstanceId('payment-1'),
             new KeyId('pay-2026'),
+            CapabilitySet::authorized([]),
             $now,
             $now,
         );
@@ -63,7 +65,8 @@ final class IdentityAndWireValueTest extends TestCase
 
     public function testSignedDocumentDoesNotExposeAVerifyMethod(): void
     {
-        $document = new SignedDocument('{"a":1}', new Signature(new KeyId('pay-2026'), 'RS256', 'abcd'), 1);
+        $header = rtrim(strtr(base64_encode('{"alg":"RS256","kid":"pay-2026"}'), '+/', '-_'), '=');
+        $document = new SignedDocument('{"a":1}', new Signature(new KeyId('pay-2026'), 'RS256', $header . '..c2ln'), 1);
         $methods = array_map(
             static fn (\ReflectionMethod $method): string => $method->getName(),
             (new \ReflectionClass($document))->getMethods(\ReflectionMethod::IS_PUBLIC),

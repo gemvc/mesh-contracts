@@ -27,8 +27,8 @@ final readonly class InvocationRequest
         public VerifiedUserContext|VerifiedWorkloadContext|DelegatedUserContext|null $subject,
         public ?TraceContext $trace,
     ) {
-        if ($deadlineSeconds <= 0 || $deadlineSeconds > 120) {
-            throw new InvalidContractException('Deadline must be greater than 0 and at most 120 seconds.');
+        if (!is_finite($deadlineSeconds) || $deadlineSeconds <= 0 || $deadlineSeconds > 120) {
+            throw new InvalidContractException('Deadline must be a finite number greater than 0 and at most 120 seconds.');
         }
         if (strlen($body) > 1048576) {
             throw new InvalidContractException('Invocation body must be at most 1 MiB.');

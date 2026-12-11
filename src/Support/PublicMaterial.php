@@ -7,8 +7,13 @@ namespace Gemvc\Mesh\Contracts\Support;
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 
 /**
- * Public key or certificate bytes that are safe to put in a registry record.
- * The lexical check rejects PEM private keys. It does not perform cryptography.
+ * Text that is allowed to appear in a distributed registry record.
+ *
+ * The constructor rejects an empty value and any text that lexically contains a PEM private key.
+ * That check is not cryptographic validation and does not prove the text is a public key.
+ * A future identity implementation must parse the material with a cryptographic library and
+ * reject anything that is not a public key or certificate.
+ * Private keys must never be published.
  */
 final readonly class PublicMaterial
 {

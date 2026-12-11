@@ -40,7 +40,7 @@ final class InvocationAndMessageTest extends TestCase
     public function testHopByHopHeaderIsRejected(): void
     {
         $this->expectException(InvalidContractException::class);
-        new HeaderMap(['Connection' => 'close']);
+        new HeaderMap([['Connection', 'close']]);
     }
 
     public function testLogicalRouteUsesThreeSegments(): void
@@ -56,7 +56,7 @@ final class InvocationAndMessageTest extends TestCase
     {
         $request = new InvocationRequest(
             new LogicalRoute(new ServiceId('payment'), 'invoice', 'pay', HttpMethod::Post),
-            new HeaderMap(['Accept' => 'application/json']),
+            new HeaderMap([['Accept', 'application/json']]),
             [],
             '{"invoice_id":12345}',
             2.0,
