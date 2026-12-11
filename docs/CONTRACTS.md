@@ -1,0 +1,70 @@
+# Contract responsibilities
+
+Interfaces throw the exceptions named below. They do not return `false` for policy failures. Value objects throw `InvalidContractException` from the constructor.
+
+Effective node capabilities are `CapabilitySet::effective($installed, $enabled, $authorized)`. A capability missing from any of the three lists is absent. Configuration alone never grants it.
+
+## Identity and membership
+
+| Interface | Responsibility | Consumers | Future implementation | Failure | Security |
+|---|---|---|---|---|---|
+| `Enrollment` | Issue or renew a membership after proof of possession | Joining node | Operator signer, later SPIRE | `MembershipRejected` | Private key is not a parameter |
+| `RevocationLog` | Append one signed revocation | Registry capability | Registry module | `MembershipRejected` | Duplicate serials are refused by the implementation |
+| `Signer` | Detached signature with a local key | Publishers | OpenSSL or JWS adapter | `MembershipRejected` | Key material stays in the adapter |
+| `SignatureVerifier` | Check a `SignedDocument` against a `TrustAnchor` | Every member | Same algorithm family, verify only | `MembershipRejected` | Public anchor only |
+| `TrustPolicy` | Map credential, anchor, time, and optional revocation to `MembershipState` | Every member | Policy object, no I/O | Return `Untrusted` when revocation data is stale | Does not itself verify bytes |
+| `UserAuthenticator` | `UnverifiedMaterial` to `VerifiedUserContext` | Aggregator and business capabilities | Adapter over GEMVC JWT or another issuer | `AuthenticationFailed` | Cannot return a context for bad material |
+| `WorkloadAuthenticator` | `UnverifiedMaterial` to `VerifiedWorkloadContext` | Peers | Membership JWS or, temporarily, family HMAC | `AuthenticationFailed` | Workload is not a user |
+| `PermissionEvaluator` | Verified subject plus `AuthorizationPolicy` to Allow or Deny | Aggregator and business capabilities | One evaluator | May throw `AuthorizationDenied` | Resource ownership is outside this method |
+| `ReplayGuard` | Accept a nonce once | Enrollment and workload auth | Local nonce store | `ReplayRejectedException` | Window length is an implementation property |
+
+`DelegatedUserContext` is a pair of already verified objects. There is no constructor from headers.
+
+`AuthorizationPolicy` refuses a non-public requirement with an empty permission list, and refuses `*`.
+
+## Registry, discovery, routing
+
+| Interface | Responsibility | Consumers | Future implementation | Failure |
+|---|---|---|---|---|
+| `RegistryReader` | Verified `ServiceView` or a still-signed `RegistrySnapshot` | Discovery, aggregator | File, Consul, etcd, Kubernetes | `NoSuitableInstanceException` for an unknown service |
+| `RegistryWriter` | Signed register, renew, and remove | Registry capability | One storage engine | `MembershipRejected`. A lower revision must not win |
+| `ServiceResolver` | Pick an instance and a published endpoint from local verified data | Invoker, aggregator | Cache filled by sync | `NoSuitableInstanceException` |
+| `RouteResolver` | Map `/{service}/{api}/{method}` to a `RoutingDecision` | Aggregator capability | Aggregator module | `RouteNotRegisteredException`, `AuthorizationDenied` |
+| `SynchronousInvoker` | One HTTP attempt | Business and aggregator capabilities | HTTP adapter | `TransportException` only when no HTTP response exists |
+
+`InvocationResponse` represents status 100–599, including 400, 401, 403, 404, 422, and 500. Those are not transport failures.
+
+`RoutingDecision` contains a `ResolvedTarget`. It has no caller-supplied URL.
+
+`ServiceResolver` is specified as a local read. An implementation that calls a remote registry on every invoke is not following the contract.
+
+## Messaging, events, sync, health, documents
+
+| Interface | Responsibility | Consumers | Future implementation | Notes |
+|---|---|---|---|---|
+| `MessagePublisher` | Accept a command | Message-publish capability | RabbitMQ or another queue | Receipt is acceptance, not business completion |
+| `MessageHandler` | Return acknowledge, retry, or reject | Message-consume capability | Same adapter | Acknowledge after the business commit |
+| `EventPublisher` | Append a fact | Event-publish capability | Kafka or another log | Not a `MessagePublisher` |
+| `EventHandler` | Accept one fact | Event-consume capability | Log consumer | At-least-once unless the adapter documents more |
+| `EventCursor` | Read, commit, and seek progress | Event-consume capability | Log consumer | `seek` is replay. It does not promise exactly-once effects |
+| `RegistrySynchronizer` | Classify a signed change or snapshot | Synchronization capability | File reload or a watch | `SyncDisposition` is local. No quorum |
+| `HealthObserver` | Store this node's observations | Any node | In-process map | Other nodes may disagree |
+| `InstanceSelector` | Choose one ready, unexpired instance | Discovery | Small policy object | `NoSuitableInstanceException` |
+| `DocumentationSource` | One service OpenAPI document | Documentation capability | Adapter over `gemvc/documentation` | Published endpoints only |
+| `DocumentationFederation` | Merge verified documents | Documentation capability | Aggregator or any node with the capability | Input must already be verified |
+| `SchemaSource` | JSON Schema for one endpoint | Documentation and generators | Same | Data only |
+| `ClientArtifactSource` | Metadata for a generated client | Documentation capability | Later generator package | Does not return source code |
+
+`DeliveryGuarantee` is `at_most_once` or `at_least_once`. There is no exactly-once business value.
+
+## Lifecycle
+
+`NodeLifecycle` names Joining, Active, Draining, and Left. No interface drives transitions, because a lifecycle worker would be infrastructure.
+
+A node with an empty endpoint list is valid (`ServiceDefinition`). It can still be a registry or aggregator when those capabilities are effective.
+
+## Compatibility
+
+Wire schema version on `SignedDocument` is 1. Unknown versions fail construction. Adding a field later requires a new schema version, not a silent change to version 1.
+
+PHP value objects are not the wire format. The wire format is JSON described in `WIRE.md`.
