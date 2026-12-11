@@ -36,6 +36,8 @@ Required: `service_id`, `instance_id`, `definition_revision`, `base_url`, `not_a
 
 Required for membership version 2: `membership_version` (integer 2), `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `issuer_key_id`, `authorized_capabilities`, `not_before`, `not_after`.
 
+`EnrollmentResult` is the PHP return value of enrollment and renewal. It is not a new wire document and does not change schema version 1 or membership version 2. The signed bytes remain the membership payload. Consumers still verify that payload before trusting it.
+
 `public_key_id` is the member's key id. `issuer_key_id` is the authority that signs the membership. The signature covers both. A verifier selects the issuer public key from trusted configuration. It does not select that key from `issuer_key_id`, from `public_key_id`, or from the JWS `kid`. After verification, `issuer_key_id` and the signature `kid` must both name that configured issuer. `public_key_id` does not prove the member possesses the private key.
 
 `authorized_capabilities` is a list of capability names (`business`, `aggregator`, `registry`, `discovery`, `synchronous_communication`, `message_publish`, `message_consume`, `event_publish`, `event_consume`, `synchronization`, `documentation`). Duplicates are invalid. An empty list authorizes nothing. Aggregator and registry are separate names, so one can be present without the other. These names are the network grant. They are not effective capabilities. Effective use is still installed modules ∩ enabled configuration ∩ this list. Configuration cannot add a name that is absent here.
