@@ -14,4 +14,9 @@ enum MembershipState: string
     case StaleRevocation = 'stale_revocation';
     /** Revocation knowledge was not available or not verified. Fail closed. */
     case RevocationUnavailable = 'revocation_unavailable';
+    /**
+     * An effective record does not name this credential, instance, or service.
+     * Fail closed. Not Revoked, and not verified absence.
+     */
+    case UnrelatedRevocation = 'unrelated_revocation';
 }

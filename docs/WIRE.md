@@ -32,11 +32,21 @@ Required: `service_id`, `instance_id`, `definition_revision`, `base_url`, `not_a
 
 ## Membership credential
 
-Required: `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `authorized_capabilities`, `not_before`, `not_after`.
+`SignedDocument.schemaVersion` stays 1. Membership JSON carries its own `membership_version`. Version 2 is the current membership payload. Service definitions, instances, messages, events, and registry documents do not use this field and stay on their existing shapes.
+
+Required for membership version 2: `membership_version` (integer 2), `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `issuer_key_id`, `authorized_capabilities`, `not_before`, `not_after`.
+
+`public_key_id` is the member's key id. `issuer_key_id` is the authority that signs the membership. The signature covers both. A verifier selects the issuer public key from trusted configuration. It does not select that key from `issuer_key_id`, from `public_key_id`, or from the JWS `kid`. After verification, `issuer_key_id` and the signature `kid` must both name that configured issuer. `public_key_id` does not prove the member possesses the private key.
 
 `authorized_capabilities` is a list of capability names (`business`, `aggregator`, `registry`, `discovery`, `synchronous_communication`, `message_publish`, `message_consume`, `event_publish`, `event_consume`, `synchronization`, `documentation`). Duplicates are invalid. An empty list authorizes nothing. Aggregator and registry are separate names, so one can be present without the other. These names are the network grant. They are not effective capabilities. Effective use is still installed modules ∩ enabled configuration ∩ this list. Configuration cannot add a name that is absent here.
 
 No private key and no raw shared secret.
+
+### Previous membership payload
+
+The 0.1.0 membership object has no `membership_version` and no `issuer_key_id`. It listed `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `authorized_capabilities`, `not_before`, and `not_after`.
+
+That object is not version 2. Consumers reject it. They do not copy `public_key_id` into `issuer_key_id`, and they do not treat a signature by the member key as a network grant. Missing issuer identity fails closed.
 
 ## Invocation metadata
 

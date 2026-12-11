@@ -202,6 +202,7 @@ final class FoundationRefinementTest extends TestCase
             new ServiceId('payment'),
             new InstanceId('payment-1'),
             new KeyId('pay-2026'),
+            new KeyId('issuer-2026'),
             $authorized,
             UtcTimestamp::parse('2026-12-11T12:00:00Z'),
             UtcTimestamp::parse('2026-12-12T12:00:00Z'),

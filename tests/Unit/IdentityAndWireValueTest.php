@@ -51,6 +51,7 @@ final class IdentityAndWireValueTest extends TestCase
             new ServiceId('payment'),
             new InstanceId('payment-1'),
             new KeyId('pay-2026'),
+            new KeyId('issuer-2026'),
             CapabilitySet::authorized([]),
             $now,
             $now,
@@ -74,6 +75,13 @@ final class IdentityAndWireValueTest extends TestCase
 
         self::assertNotContains('verify', $methods);
         self::assertSame(1, $document->schemaVersion);
+    }
+
+    public function testSignedDocumentRejectsASecondEnvelopeVersion(): void
+    {
+        $this->expectException(InvalidContractException::class);
+        $header = rtrim(strtr(base64_encode('{"alg":"RS256","kid":"pay-2026"}'), '+/', '-_'), '=');
+        new SignedDocument('{"a":1}', new Signature(new KeyId('pay-2026'), 'RS256', $header . '..c2ln'), 2);
     }
 
     public function testInstanceUrlRejectsUserinfo(): void

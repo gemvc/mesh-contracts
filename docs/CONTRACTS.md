@@ -12,13 +12,15 @@ Effective node capabilities are `CapabilitySet::effective($installed, $enabled, 
 | `RevocationLog` | Append one signed revocation | Registry capability | Registry module | `MembershipRejected` | Duplicate serials are refused by the implementation |
 | `Signer` | Detached signature with a local key | Publishers | OpenSSL or JWS adapter | `MembershipRejected` | Key material stays in the adapter |
 | `SignatureVerifier` | Check a `SignedDocument` against a `TrustAnchor` | Every member | Same algorithm family, verify only | `MembershipRejected` | Public anchor only |
-| `TrustPolicy` | Map credential, anchor, time, and a `RevocationObservation` to `MembershipState` | Every member | Policy object, no I/O | `StaleRevocation` or `RevocationUnavailable` when freshness fails; both fail closed | Does not itself verify bytes or fetch revocations |
+| `TrustPolicy` | Map credential, trusted issuer anchor, time, and a `RevocationObservation` to `MembershipState` | Every member | Policy object, no I/O | `StaleRevocation`, `RevocationUnavailable`, or `UnrelatedRevocation` fail closed | The anchor is a configured issuer. `publicKeyId` is not the issuer. An unrelated record is not revocation and not verified absence |
 | `UserAuthenticator` | `UnverifiedMaterial` to `VerifiedUserContext` | Aggregator and business capabilities | Adapter over GEMVC JWT or another issuer | `AuthenticationFailed` | Cannot return a context for bad material |
 | `WorkloadAuthenticator` | `UnverifiedMaterial` plus `WorkloadAuthenticationContext` to `VerifiedWorkloadContext` | Peers | Membership JWS or, temporarily, family HMAC | `AuthenticationFailed` | Expected network, audience, destination, time, and optional request binding come from local policy. Headers are not identity |
 | `PermissionEvaluator` | Verified subject plus `AuthorizationPolicy` to Allow or Deny | Aggregator and business capabilities | One evaluator | May throw `AuthorizationDenied` | Resource ownership is outside this method |
 | `ReplayGuard` | Accept a nonce once | Enrollment and workload auth | Local nonce store | `ReplayRejectedException` | Window length is an implementation property |
 
 `RevocationObservation` distinguishes verified absence, an effective revocation, stale revocation information, and unavailable or unverified revocation information. `freshUntil` is required for the first three and absent for the last. `TrustPolicy` does not fetch that observation.
+
+`RevocationRecord::appliesTo()` is true only when the subject is this credential id, this instance id, or this service id. An effective observation whose record does not apply is `UnrelatedRevocation`. It does not revoke the credential and it is not verified absence. A stale observation stays stale even if a record is attached. The record has no network id.
 
 `WorkloadAuthenticationContext` is the expected network, audience, destination service, current time, and an optional request binding. The authenticator must match those values and must not accept identity from caller-supplied headers. `UserAuthenticator` remains a separate interface.
 
@@ -69,6 +71,6 @@ A node with an empty endpoint list is valid (`ServiceDefinition`). It can still 
 
 ## Compatibility
 
-Wire schema version on `SignedDocument` is 1. Unknown versions fail construction. Adding a field later requires a new schema version, not a silent change to version 1.
+`SignedDocument.schemaVersion` is 1. Unknown envelope versions fail construction. Membership payload version is the separate integer `membership_version`. Version 2 adds `issuer_key_id`. The 0.1.0 membership object is rejected rather than mapped onto version 2. Service definitions, messages, events, and registry documents keep their current fields.
 
 PHP value objects are not the wire format. The wire format is JSON described in `WIRE.md`.
