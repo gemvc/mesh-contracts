@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Gemvc\Mesh\Contracts\Documentation;
 
-use Gemvc\Mesh\Contracts\Manifest\EndpointDescriptor;
-
-/** JSON Schema for one published endpoint, taken from the descriptor's schema text. */
+/**
+ * Loads one schema document by its unparsed reference.
+ * The document media type says whether that document is JSON Schema or OpenAPI JSON.
+ * A reference is not required to name a JSON document.
+ */
 interface SchemaSource
 {
-    public function inputSchema(EndpointDescriptor $endpoint): SchemaDocument;
-
-    public function outputSchema(EndpointDescriptor $endpoint): SchemaDocument;
+    public function load(string $schemaRef): SchemaDocument;
 }

@@ -9,6 +9,7 @@ use Gemvc\Mesh\Contracts\Identity\ServiceId;
 use Gemvc\Mesh\Contracts\Manifest\HttpMethod;
 use Gemvc\Mesh\Contracts\Messaging\DeliveryGuarantee;
 use Gemvc\Mesh\Contracts\Messaging\Message;
+use Gemvc\Mesh\Contracts\Payload\ApplicationPayload;
 use Gemvc\Mesh\Contracts\Routing\LogicalRoute;
 use Gemvc\Mesh\Contracts\Synchronization\SyncDisposition;
 use Gemvc\Mesh\Contracts\Synchronization\SyncResult;
@@ -24,7 +25,7 @@ final class InvocationAndMessageTest extends TestCase
     #[DataProvider('downstreamStatuses')]
     public function testDownstreamErrorsRemainResponses(int $status): void
     {
-        $response = new InvocationResponse($status, new HeaderMap([]), '{"error":"no"}');
+        $response = new InvocationResponse($status, new HeaderMap([]), new ApplicationPayload('{"error":"no"}'));
 
         self::assertSame($status, $response->status);
         self::assertTrue($response->isDownstreamError());
@@ -58,7 +59,7 @@ final class InvocationAndMessageTest extends TestCase
             new LogicalRoute(new ServiceId('payment'), 'invoice', 'pay', HttpMethod::Post),
             new HeaderMap([['Accept', 'application/json']]),
             [],
-            '{"invoice_id":12345}',
+            new ApplicationPayload('{"invoice_id":12345}', 'application/json'),
             2.0,
             null,
             null,
@@ -81,7 +82,7 @@ final class InvocationAndMessageTest extends TestCase
             null,
             new ServiceId('email'),
             'notification.send',
-            '{}',
+            new ApplicationPayload('{}', 'application/json'),
             '',
             1,
             DeliveryGuarantee::AtLeastOnce,

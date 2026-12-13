@@ -6,6 +6,7 @@ namespace Gemvc\Mesh\Contracts\Event;
 
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 use Gemvc\Mesh\Contracts\Observability\TraceContext;
+use Gemvc\Mesh\Contracts\Payload\ApplicationPayload;
 use Gemvc\Mesh\Contracts\Support\Identifier;
 use Gemvc\Mesh\Contracts\Support\UtcTimestamp;
 
@@ -21,7 +22,7 @@ final readonly class EventEnvelope
         public int $schemaVersion,
         public ?string $orderingKey,
         public UtcTimestamp $occurredAt,
-        public string $bodyJson,
+        public ApplicationPayload $payload,
         public ?TraceContext $trace,
     ) {
         Identifier::assert($eventId, 'Event id');
@@ -33,10 +34,6 @@ final readonly class EventEnvelope
         }
         if ($orderingKey !== null) {
             Identifier::assert($orderingKey, 'Ordering key');
-        }
-        json_decode($bodyJson, true, 64);
-        if ($bodyJson === '' || json_last_error() !== JSON_ERROR_NONE) {
-            throw new InvalidContractException('Event body must be JSON.');
         }
     }
 }

@@ -79,4 +79,16 @@ final readonly class HeaderMap
 
         return $values;
     }
+
+    /**
+     * Content-Type, Content-Encoding, and Content-Length belong on {@see \Gemvc\Mesh\Contracts\Payload\ApplicationPayload}.
+     */
+    public function rejectPayloadMetadata(): void
+    {
+        foreach (['content-type', 'content-encoding', 'content-length'] as $name) {
+            if ($this->values($name) !== []) {
+                throw new InvalidContractException('Header ' . $name . ' duplicates application payload metadata.');
+            }
+        }
+    }
 }

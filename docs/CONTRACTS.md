@@ -60,7 +60,7 @@ Effective node capabilities are `CapabilitySet::effective($installed, $enabled, 
 | `InstanceSelector` | Choose one ready, unexpired instance | Discovery | Small policy object | `NoSuitableInstanceException` |
 | `DocumentationSource` | One service OpenAPI document | Documentation capability | Adapter over `gemvc/documentation` | Published endpoints only |
 | `DocumentationFederation` | Merge verified documents | Documentation capability | Aggregator or any node with the capability | Input must already be verified |
-| `SchemaSource` | JSON Schema for one endpoint | Documentation and generators | Same | Data only |
+| `SchemaSource` | Load one schema document by reference | Documentation and generators | Same | The reference is unparsed. JSON Schema and OpenAPI apply when the document media type says so |
 | `ClientArtifactSource` | Metadata for a generated client | Documentation capability | Later generator package | Does not return source code |
 
 `DeliveryGuarantee` is `at_most_once` or `at_least_once`. There is no exactly-once business value.
@@ -73,6 +73,6 @@ A node with an empty endpoint list is valid (`ServiceDefinition`). It can still 
 
 ## Compatibility
 
-`SignedDocument.schemaVersion` is 1. Unknown envelope versions fail construction. Membership payload version is the separate integer `membership_version`. Version 2 adds `issuer_key_id`. The 0.1.0 membership object is rejected rather than mapped onto version 2. Service definitions, messages, events, and registry documents keep their current fields.
+`SignedDocument.schemaVersion` is 1. Unknown envelope versions fail construction. Membership payload version is the separate integer `membership_version`. Version 2 adds `issuer_key_id`. The 0.1.0 membership object is rejected rather than mapped onto version 2. Manifest version 2 replaces the single HTTP endpoint list with HTTP, message, and event lists. Application payload bytes are no longer required to be JSON.
 
 PHP value objects are not the wire format. The wire format is JSON described in `WIRE.md`.

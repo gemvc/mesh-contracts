@@ -14,9 +14,11 @@ use Gemvc\Mesh\Contracts\Identity\NetworkId;
 use Gemvc\Mesh\Contracts\Identity\RevocationRecord;
 use Gemvc\Mesh\Contracts\Identity\ServiceId;
 use Gemvc\Mesh\Contracts\Identity\SubjectKind;
-use Gemvc\Mesh\Contracts\Manifest\EndpointDescriptor;
+use Gemvc\Mesh\Contracts\Manifest\HttpEndpoint;
+use Gemvc\Mesh\Contracts\Manifest\MessageEndpoint;
+use Gemvc\Mesh\Contracts\Manifest\OperationRef;
+use Gemvc\Mesh\Contracts\Payload\ApplicationPayload;
 use Gemvc\Mesh\Contracts\Manifest\HttpMethod;
-use Gemvc\Mesh\Contracts\Manifest\TransportKind;
 use Gemvc\Mesh\Contracts\Node\CapabilitySet;
 use Gemvc\Mesh\Contracts\Node\NodeCapability;
 use Gemvc\Mesh\Contracts\Routing\LogicalRoute;
@@ -155,37 +157,26 @@ final class FoundationRefinementTest extends TestCase
         $this->invocation(INF);
     }
 
-    public function testEndpointSchemaAcceptsASupportedType(): void
+    public function testHttpEndpointKeepsTheOperationAndTheVerb(): void
     {
-        $endpoint = new EndpointDescriptor(
-            'invoice',
-            'pay',
+        $endpoint = new HttpEndpoint(
+            new OperationRef('invoice', 'pay', new AuthorizationPolicy(AuthRequirement::User, ['invoice.pay']), false, 'schema://invoice'),
             HttpMethod::Post,
-            TransportKind::Http,
             '/api/invoice/pay',
-            new AuthorizationPolicy(AuthRequirement::User, ['invoice.pay']),
-            '{"type":"object"}',
-            '{"type":"string"}',
-            false,
         );
 
-        self::assertSame('invoice', $endpoint->apiService);
+        self::assertSame('invoice', $endpoint->operation->apiService);
+        self::assertSame('schema://invoice', $endpoint->operation->inputSchemaRef);
     }
 
-    public function testEndpointSchemaRejectsAnUnsupportedType(): void
+    public function testMessageEndpointHasNoHttpAddress(): void
     {
-        $this->expectException(InvalidContractException::class);
-        new EndpointDescriptor(
-            'invoice',
-            'pay',
-            HttpMethod::Post,
-            TransportKind::Http,
-            '/api/invoice/pay',
-            new AuthorizationPolicy(AuthRequirement::User, ['invoice.pay']),
-            '{"type":"date"}',
-            '{"type":"string"}',
-            false,
+        $endpoint = new MessageEndpoint(
+            new OperationRef('invoice', 'pay', new AuthorizationPolicy(AuthRequirement::Workload, ['invoice.pay']), true),
+            'invoice.pay',
         );
+
+        self::assertSame('invoice.pay', $endpoint->commandName);
     }
 
     public function testJsonSchemaDocumentRejectsAUnionType(): void
@@ -222,7 +213,7 @@ final class FoundationRefinementTest extends TestCase
             new LogicalRoute(new ServiceId('payment'), 'invoice', 'pay', HttpMethod::Post),
             new HeaderMap([]),
             [],
-            '{}',
+            new ApplicationPayload('{}'),
             $deadline,
             null,
             null,

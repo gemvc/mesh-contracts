@@ -10,7 +10,7 @@ use Gemvc\Mesh\Contracts\Security\AuthorizationPolicy;
 
 /**
  * Opt-in publication marker for a PHP method. Reflection that sees this attribute
- * may emit an {@see EndpointDescriptor}. Methods without it stay off the mesh.
+ * may emit an {@see HttpEndpoint}. Methods without it stay off the mesh.
  * The constructor builds an {@see AuthorizationPolicy}, so a missing permission list fails closed.
  */
 #[Attribute(Attribute::TARGET_METHOD)]

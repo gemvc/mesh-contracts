@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Gemvc\Mesh\Contracts\Transport;
 
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
+use Gemvc\Mesh\Contracts\Payload\ApplicationPayload;
 
 /**
  * A real downstream HTTP response, including 400, 401, 403, 404, 422, and 500.
@@ -18,12 +19,13 @@ final readonly class InvocationResponse
     public function __construct(
         public int $status,
         public HeaderMap $headers,
-        public string $body,
+        public ApplicationPayload $payload,
     ) {
         if ($status < 100 || $status > 599) {
             throw new InvalidContractException('HTTP status must be between 100 and 599.');
         }
-        if (strlen($body) > 5242880) {
+        $headers->rejectPayloadMetadata();
+        if ($payload->size() > 5242880) {
             throw new InvalidContractException('Invocation response body must be at most 5 MiB.');
         }
     }

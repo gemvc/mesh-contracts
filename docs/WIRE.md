@@ -1,8 +1,10 @@
 # Wire format, schema version 1
 
-JSON objects, UTF-8. Timestamps are ISO-8601 with a zero offset (`2026-12-11T18:00:00Z`). Identifiers match `[a-z0-9][a-z0-9._-]{0,127}`.
+Security documents, manifests, and envelopes are JSON objects, UTF-8. Timestamps are ISO-8601 with a zero offset (`2026-12-11T18:00:00Z`). Identifiers match `[a-z0-9][a-z0-9._-]{0,127}`.
 
-Signature boundary: the signed bytes are the canonical JSON payload. The signature is detached.
+Application payload bytes are not part of that JSON. They travel beside the envelope. They may be empty, binary, or any media type. The envelope carries the canonical content type, optional content encoding, optional schema reference, and the SHA-256 of the bytes. `ApplicationPayload` computes that digest from the bytes. It does not store a second copy.
+
+Signature boundary for security documents: the signed bytes are the canonical JSON payload. The signature is detached. Application bytes are not placed inside that JSON.
 
 Detached signature representation for schema version 1 is the compact JWS form from RFC 7515: `BASE64URL(protected header)..BASE64URL(signature)`. The payload slot stays empty. The payload JSON is a separate field. `Signature.detachedJws` is that complete string. `Signature::encodedSignature()` is only the third segment. Raw signature bytes are the base64url decoding of that segment and are not stored on the DTO. A verifier decodes them. The header `alg` and `kid` must match the DTO fields. That match is structural, not cryptographic verification.
 
@@ -14,13 +16,17 @@ Private keys are not fields in any document below.
 
 ## Service definition
 
-Required: `manifest_version` (1), `network_id`, `service_id`, `contract_version`, `revision` (integer ≥ 1), `not_before`, `not_after`, `transports` (non-empty, each `http`, `message`, or `event`), `endpoints` (possibly empty), `public_keys` (non-empty).
+Required: `manifest_version` (2), `network_id`, `service_id`, `contract_version`, `revision` (integer ≥ 1), `not_before`, `not_after`, `transports` (non-empty, each `http`, `message`, or `event`), `http_endpoints`, `message_endpoints`, `event_endpoints` (each possibly empty), `public_keys` (non-empty).
+
+Manifest version 1 is rejected. It is not read as version 2.
 
 `public_keys[]`: `kid`, `alg`, `public` (public PEM or certificate text). Rejecting a PEM `PRIVATE KEY` label is a lexical check. It is not cryptographic validation. A future identity implementation must verify the actual public key or certificate. Private keys must never be published.
 
-`endpoints[]`: `api_service`, `api_method`, `http_method`, `transport`, `path`, `auth` (`public`, `user`, `workload`, `user_and_workload`), `permissions` (required non-empty unless `auth` is `public`), `input_schema` (JSON Schema object), `output_schema`, `idempotent` (boolean).
+Every endpoint names `api_service`, `api_method`, `auth` (`public`, `user`, `workload`, `user_and_workload`), `permissions` (required non-empty unless `auth` is `public`), `idempotent`, and optional `input_schema_ref` and `output_schema_ref`. A schema reference is text. It is not required to be JSON Schema.
 
-A schema object in this version is a JSON object with either a non-empty string `$ref`, or a string `type` of `null`, `boolean`, `object`, `array`, `number`, `integer`, or `string`. A union `type` array is outside schema version 1. The DTO check is lexical. It is not a full JSON Schema validator.
+`http_endpoints[]` also names `http_method` and `path`. `message_endpoints[]` names `command`. `event_endpoints[]` names `type`. A message or event endpoint has no HTTP method and no path. An endpoint whose transport is absent from `transports` is rejected. Duplicate commands, event types, HTTP operation keys, or HTTP path-and-verb pairs are rejected.
+
+When a schema document is JSON Schema or OpenAPI JSON, `SchemaDocument` still accepts `application/json`, `application/schema+json`, and `application/vnd.oai.openapi+json`. A schema object for `application/schema+json` is a JSON object with either a non-empty string `$ref`, or a string `type` of `null`, `boolean`, `object`, `array`, `number`, `integer`, or `string`. A union `type` array is outside that check. The check is lexical. It is not a full JSON Schema validator.
 
 Unknown `auth` or a non-public endpoint with no permissions is a reject.
 
@@ -28,11 +34,11 @@ Unknown `auth` or a non-public endpoint with no permissions is a reject.
 
 Required: `service_id`, `instance_id`, `definition_revision`, `base_url`, `not_after`.
 
-`base_url` is `http` or `https`, with a host, and without userinfo, query, or fragment. Production deployments may forbid `http`. The contract allows it so a local proof can run. That deployment rule is not a second schema.
+`base_url` is `http` or `https`, with a host, and without userinfo, query, or fragment. Both schemes are production choices. An explicitly authorized private Docker network may use plain HTTP. Plain HTTP does not provide confidentiality or TLS server authentication. A private address or membership in a Docker network is not identity. Workload authentication stays mandatory on both schemes.
 
 ## Membership credential
 
-`SignedDocument.schemaVersion` stays 1. Membership JSON carries its own `membership_version`. Version 2 is the current membership payload. Service definitions, instances, messages, events, and registry documents do not use this field and stay on their existing shapes.
+`SignedDocument.schemaVersion` stays 1. Membership JSON carries its own `membership_version`. Version 2 is the current membership payload. Service definitions use manifest version 2, described above. Messages and events carry application bytes outside this membership object. Registry documents still use schema version 1 for their signed security payload.
 
 Required for membership version 2: `membership_version` (integer 2), `credential_id`, `network_id`, `service_id`, `instance_id`, `public_key_id`, `issuer_key_id`, `authorized_capabilities`, `not_before`, `not_after`.
 
@@ -77,7 +83,9 @@ Mesh failures that happen before a downstream response use this JSON body and an
 
 ## Message envelope
 
-Required: `message_id`, `target_service`, `command`, `body` (JSON), `idempotency_key`, `attempt` (integer ≥ 1), `delivery` (`at_most_once` or `at_least_once`).
+Required: `message_id`, `target_service`, `command`, `idempotency_key`, `attempt` (integer ≥ 1), `delivery` (`at_most_once` or `at_least_once`), and the application payload beside the envelope.
+
+The envelope records `content_type`, optional `content_encoding`, optional `schema_ref`, and `digest` (SHA-256 hex of the bytes). The bytes themselves are not a JSON field and are not required to be UTF-8. `content_type` is the canonical type, subtype, and parameters from `ApplicationPayload::contentType()`. There is no byte cap in this contract. A broker adapter applies its own deployment cap before it accepts a message.
 
 Optional: `correlation_id`, `trace_id`.
 
@@ -85,7 +93,9 @@ There is no exactly-once value.
 
 ## Event envelope
 
-Required: `event_id`, `type` (dotted lowercase, such as `sales.order.completed`), `schema_version` (integer ≥ 1), `occurred_at`, `body`.
+Required: `event_id`, `type` (dotted lowercase, such as `sales.order.completed`), `schema_version` (integer ≥ 1), `occurred_at`, and the application payload beside the envelope.
+
+`occurred_at` is the producer's claimed time. It is not proof that the producer was authorized then. The payload fields match the message envelope: canonical `content_type`, optional `content_encoding`, optional `schema_ref`, `digest`, and the raw bytes. There is no byte cap in this contract. An event adapter applies its own deployment cap.
 
 Optional: `ordering_key`, `trace_id`.
 
@@ -100,3 +110,31 @@ A snapshot: `revision`, `captured_at`, `definitions`, `instances`, `revocations`
 Disposition values: `applied`, `duplicate`, `stale`, `conflict`. Conflict means the same revision and different bytes, both signatures valid. The local node keeps the document it already has. Schema version 1 does not define a merge.
 
 Consistency is whatever the storage adapter provides. A file bundle and etcd are both legal implementations and do not offer the same freshness.
+
+## Application payload metadata
+
+`ApplicationPayload` holds the bytes, a media type, a map of media type parameters, an optional content encoding, and an optional schema reference. The default media type is `application/octet-stream`. Type, subtype, parameter names, and content encoding are lowercased. Parameter values keep their case. Parameters are sorted by name. Duplicate names, control characters, and header injection are rejected. `contentType()` is the single canonical header value. `sha256()` is `hash('sha256', bytes)` and is not stored on the object.
+
+HTTP invocation still rejects a request body above 1 MiB and a response body above 5 MiB. `Content-Type`, `Content-Encoding`, and `Content-Length` are not also stored on `HeaderMap`.
+
+## Binding version 2
+
+`CanonicalBinding::digest($domain, $fields)` hashes a preimage that starts with `gemvc-binding`, the version `2`, the length-prefixed domain, the field count, and each field as `byteLength:bytes`. The returned string is `v2|{domain}|{sha256 hex}`. `assertVersion2()` rejects a `v1|` string.
+
+The published HTTP helper `RequestBinding::encode()` in mesh-identity remains version 1. Its meaning does not change. It does not cover content metadata. A verifier that expects version 2 does not accept version 1, because the strings differ and `assertVersion2()` fails closed.
+
+mesh-identity compares a binding string. It does not interpret HTTP or broker fields. Each operational adapter builds the field list for its domain. The order below is the one that adapter must use. A repeated query key, a non-canonical path, or metadata that cannot be canonicalized fails closed before a digest is produced.
+
+HTTP request fields: method, destination, path, query-pair count, each query name and value in sorted order, payload SHA-256, `contentType()`, content encoding or empty. The same bytes with domain `message` or `event` produce a different digest. Exchange, routing key, topic partition, and delivery tags are not fields.
+
+HTTP response authentication is not implied by a request proof. Before mesh-http treats a response as authenticated, the responding member signs a detached statement, with the existing signer, over canonical JSON containing the request's version 2 binding, the responder network, service, instance, and credential id, the HTTP status, the response payload SHA-256, and the response `contentType()` and content encoding. The caller verifies that signature, the membership, and the digest. That statement is not implemented in this package. It is not a new algorithm. On plain HTTP it authenticates the response bytes and still does not encrypt them.
+
+## Durable payload statement
+
+`PayloadStatement` is the signed description of a command or an event. `canonicalJson()` is alphabetical JSON. Keys: `content_encoding`, `content_type`, `credential_id`, `destination`, `digest`, `envelope_id`, `event_schema_version`, `idempotency_key`, `instance_id`, `network_id`, `operation`, `producer_id`, `schema_ref`, `transport`. A command requires `idempotency_key` and has a null event schema version. An event requires `event_schema_version` and has a null idempotency key. `transport` is `message` or `event`.
+
+The member signs that JSON with the existing detached signer. Changing the message id, event id, or idempotency key changes the JSON and invalidates the signature. Broker attempts and delivery tags are not in the JSON. `matches()` recomputes the digest and the content type from the delivered bytes.
+
+A consumer checks `matches()`, the member signature, and membership using the consumer's clock and a network-scoped revocation observation. The consumer does not pass the statement through workload `ReplayGuard`. A valid signature does not authorize the business operation to run again. Redelivery verifies the same statement, and the idempotency key or event id decides whether the effect runs.
+
+This check uses the consumer's current trust inputs. It does not prove the producer was authorized at publication time. The producer's `occurred_at` is not that proof. Trusted publication-time evidence is a later design. It is not in this package.

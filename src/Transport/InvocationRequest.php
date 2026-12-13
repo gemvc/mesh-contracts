@@ -6,6 +6,7 @@ namespace Gemvc\Mesh\Contracts\Transport;
 
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 use Gemvc\Mesh\Contracts\Observability\TraceContext;
+use Gemvc\Mesh\Contracts\Payload\ApplicationPayload;
 use Gemvc\Mesh\Contracts\Routing\LogicalRoute;
 use Gemvc\Mesh\Contracts\Security\DelegatedUserContext;
 use Gemvc\Mesh\Contracts\Security\VerifiedUserContext;
@@ -22,7 +23,7 @@ final readonly class InvocationRequest
         public LogicalRoute $route,
         public HeaderMap $headers,
         public array $query,
-        public string $body,
+        public ApplicationPayload $payload,
         public float $deadlineSeconds,
         public VerifiedUserContext|VerifiedWorkloadContext|DelegatedUserContext|null $subject,
         public ?TraceContext $trace,
@@ -30,7 +31,8 @@ final readonly class InvocationRequest
         if (!is_finite($deadlineSeconds) || $deadlineSeconds <= 0 || $deadlineSeconds > 120) {
             throw new InvalidContractException('Deadline must be a finite number greater than 0 and at most 120 seconds.');
         }
-        if (strlen($body) > 1048576) {
+        $headers->rejectPayloadMetadata();
+        if ($payload->size() > 1048576) {
             throw new InvalidContractException('Invocation body must be at most 1 MiB.');
         }
         foreach ($query as $name => $value) {
