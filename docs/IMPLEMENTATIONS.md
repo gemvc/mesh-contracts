@@ -5,7 +5,7 @@
 | Status | What |
 |---|---|
 | **Implemented** | This package (contracts). `gemvc/mesh-identity` 0.1.2 implements RS256 `Enrollment`, `Signer`, `SignatureVerifier`, `TrustPolicy`, `WorkloadAuthenticator`, and process-local `ReplayGuard`. |
-| **Specified, not built** | HTTP response authentication in `docs/WIRE.md`. `CanonicalBinding` version 2 field lists for adapters. Publication-time authorization evidence. User delegation (`docs/DELEGATION.md`): grant/statement verify and issue belong in mesh-identity; HTTP Profile D belongs in mesh-http. |
+| **Specified, not built** | HTTP response authentication in `docs/WIRE.md`. `CanonicalBinding` version 2 field lists for adapters. Publication-time authorization evidence. HTTP Profile D adapter belongs in mesh-http. User-delegation grant/statement issue and verify belong in unpublished mesh-identity 0.1.3 against this 0.4.1 candidate. |
 | **Proposed — Deferred** | Fast Internal Trust HMAC-SHA256 in mesh-identity `docs/adr/ADR-FAST-INTERNAL-TRUST.md`. HMAC is not implemented. |
 | **Does not exist** | `mesh-http`, `mesh-registry`, `mesh-aggregator`, `mesh-sync`, `mesh-rabbitmq`, `mesh-kafka`, distributed replay storage, streaming. |
 

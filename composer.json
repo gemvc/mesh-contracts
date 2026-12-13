@@ -1,5 +1,6 @@
 {
     "name": "gemvc/mesh-contracts",
+    "version": "0.4.1",
     "description": "Framework-agnostic contracts for the GEMVC Mesh. Nodes, membership, manifests, discovery, invocation, messaging, and events. No infrastructure.",
     "type": "library",
     "license": "MIT",

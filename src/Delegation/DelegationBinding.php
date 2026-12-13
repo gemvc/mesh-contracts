@@ -18,6 +18,9 @@ use Gemvc\Mesh\Contracts\Security\CanonicalBinding;
  *
  * Profile D is domain `http-delegation` plus SHA-256 of grant canonical JSON and SHA-256 of
  * statement canonical JSON. There is no fallback to Profile W.
+ *
+ * The statement `bnd` field is Profile W (the base request). Putting Profile D in the statement
+ * would be circular: Profile D hashes the statement JSON. The workload proof `bnd` is Profile D.
  */
 final class DelegationBinding
 {

@@ -14,7 +14,7 @@ Full architecture: GEMVC `docs/mesh/USER-IDENTITY-DELEGATION-DESIGN.md`.
 
 ## Roles vs permissions
 
-`VerifiedUserContext::$roles` remain identity roles from `UserAuthenticator`. They must not be filled with statement scopes. Delegated Mesh permissions live on `UserDelegationClaims::$scope` and `VerifiedUserDelegation::$permissions`. Ingress maps roles to permissions only through an explicit `RolePermissionMap` (no `*`).
+`VerifiedUserContext::$roles` remain identity roles from `UserAuthenticator`. They must not be filled from statement scopes as a substitute for `RolePermissionMap`. Delegated Mesh permissions live on `UserDelegationClaims::$scope` and `VerifiedUserDelegation::$permissions`. Ingress maps roles to permissions only through an explicit `RolePermissionMap` (no `*`). The same lexical string may appear in both a role and a permission; they remain different fields.
 
 ## Tenant
 
@@ -28,9 +28,11 @@ Do **not** use Mesh Sync `ChangeKind::Revoke` (membership) for grants. First ide
 
 ## Binding
 
-Profile W: `CanonicalBinding::digest('http', $fields)` — same ordered fields as mesh-http 0.2.0 `HttpRequestBinding` (8 fixed fields; each query pair adds two). `DelegationBinding::profileW()` does not reinterpret HTTP.
+Profile W: `CanonicalBinding::digest('http', $fields)` — same ordered fields as mesh-http 0.2.0 `HttpRequestBinding` (8 fixed fields; each query pair adds two). `DelegationBinding::profileW()` does not reinterpret HTTP. **The user-delegation statement `bnd` is Profile W.**
 
-Profile D: domain `http-delegation`, same nine fields, then SHA-256 of grant `canonicalJson()`, then SHA-256 of statement `canonicalJson()`. No fallback to Profile W. Partial delegation material is an adapter failure, not a Profile W hop.
+Profile D: domain `http-delegation`, the same HTTP fields, then SHA-256 of grant `canonicalJson()`, then SHA-256 of statement `canonicalJson()`. **The workload proof `bnd` is Profile D.** No fallback to Profile W. Partial delegation material is an adapter failure, not a Profile W hop.
+
+Statement JSON includes Profile W, so Profile D commits to the grant, the statement, and the base request without embedding Profile D in the statement (that hash would be circular). Destination verification compares statement `bnd` to a locally computed Profile W. Matching CanonicalBinding digests are not acceptance: the issuer RS256 grant signature and the member RS256 statement signature must still verify.
 
 ## GEMVC JWT audience
 

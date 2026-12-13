@@ -38,11 +38,6 @@ final readonly class VerifiedUserDelegation
         if ($this->permissions === []) {
             throw new InvalidContractException('Verified delegation requires an explicit permission list.');
         }
-        foreach ($this->permissions as $permission) {
-            if (in_array($permission, $this->delegated->user->roles, true)) {
-                throw new InvalidContractException('Delegated permissions must not be copied onto user roles.');
-            }
-        }
         if ($expiresAt < 1 || $sourceUserExpiresAt < $expiresAt) {
             throw new InvalidContractException('Verified delegation must not outlive the source user authorization.');
         }

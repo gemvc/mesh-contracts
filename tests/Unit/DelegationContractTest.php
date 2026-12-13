@@ -118,10 +118,13 @@ final class DelegationContractTest extends TestCase
         self::assertSame(['order.create'], $map->intersectWithUser($user, ['order.create', 'order.cancel', 'order.create']));
     }
 
-    public function testStatementPermissionsAreNotStoredAsRoles(): void
+    public function testIdenticalRoleAndPermissionStringsRemainDistinctFields(): void
     {
-        $this->expectException(InvalidContractException::class);
-        $this->claims(roles: ['order.create'], scope: ['order.create']);
+        $claims = $this->claims(roles: ['order.create'], scope: ['order.create']);
+
+        self::assertSame(['order.create'], $claims->roles);
+        self::assertSame(['order.create'], $claims->scope);
+        self::assertSame(['order.create'], $claims->userContext()->roles);
     }
 
     public function testStatementMustNotOutliveSourceUser(): void
@@ -203,7 +206,7 @@ final class DelegationContractTest extends TestCase
         DelegationBinding::profileW(['a']);
     }
 
-    public function testVerificationContextRejectsProfileWBinding(): void
+    public function testVerificationContextRejectsProfileDBinding(): void
     {
         $this->expectException(InvalidContractException::class);
         new DelegationVerificationContext(
@@ -211,8 +214,44 @@ final class DelegationContractTest extends TestCase
             new ServiceId('sales'),
             'Sales',
             'createOrder',
-            DelegationBinding::profileW($this->httpFields()),
+            DelegationBinding::profileD(
+                $this->httpFields(),
+                $this->grant()->canonicalJson(),
+                $this->claims()->canonicalJson(),
+            ),
             UtcTimestamp::parse('2026-12-13T22:00:00Z'),
+        );
+    }
+
+    public function testStatementRejectsProfileDBinding(): void
+    {
+        $this->expectException(InvalidContractException::class);
+        $profileD = DelegationBinding::profileD(
+            $this->httpFields(),
+            $this->grant()->canonicalJson(),
+            '{"placeholder":true}',
+        );
+        new UserDelegationClaims(
+            new GrantId('agg-01-delegator-2026'),
+            new NetworkId('acme'),
+            new CredentialId('cred-agg'),
+            new ServiceId('aggregator'),
+            new InstanceId('aggregator-01'),
+            '42',
+            'https://auth.example',
+            'aggregator',
+            ['clerk'],
+            new ServiceId('sales'),
+            'Sales',
+            'createOrder',
+            ['order.create'],
+            null,
+            1_000,
+            1_060,
+            'delegationjti0001',
+            $profileD,
+            0,
+            1_200,
         );
     }
 
@@ -321,12 +360,7 @@ final class DelegationContractTest extends TestCase
         int $expires = 1_060,
         int $sourceExp = 1_200,
     ): UserDelegationClaims {
-        $fields = $this->httpFields();
-        $binding = DelegationBinding::profileD(
-            $fields,
-            $this->grant()->canonicalJson(),
-            '{"placeholder":true}',
-        );
+        $binding = DelegationBinding::profileW($this->httpFields());
 
         return new UserDelegationClaims(
             new GrantId('agg-01-delegator-2026'),

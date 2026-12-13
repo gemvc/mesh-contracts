@@ -66,11 +66,6 @@ final readonly class UserDelegationClaims
         if ($this->scope === []) {
             throw new InvalidContractException('Delegation requires an explicit permission scope.');
         }
-        foreach ($this->scope as $permission) {
-            if (in_array($permission, $this->roles, true)) {
-                throw new InvalidContractException('Delegated permissions must not be stored as user roles.');
-            }
-        }
         if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/', $userId) !== 1) {
             throw new InvalidContractException('User id is empty or contains unsupported characters.');
         }
@@ -97,6 +92,9 @@ final readonly class UserDelegationClaims
         }
         if ($requestBinding === '' || strlen($requestBinding) > 512) {
             throw new InvalidContractException('Delegation request binding must be 1 to 512 characters.');
+        }
+        if (!str_starts_with($requestBinding, 'v2|' . DelegationBindingProfile::WorkloadOnly->value . '|')) {
+            throw new InvalidContractException('Delegation statement binding must be a Profile W CanonicalBinding of the base request.');
         }
         if ($hopLimit !== DelegatorGrant::REQUIRED_MAX_HOP_LIMIT) {
             throw new InvalidContractException('Delegation hop limit must be 0 in this contract version.');

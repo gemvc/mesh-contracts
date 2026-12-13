@@ -27,8 +27,8 @@ final readonly class DelegationVerificationContext
         if ($requestBinding === '' || strlen($requestBinding) > 512) {
             throw new InvalidContractException('Delegation request binding must be 1 to 512 characters.');
         }
-        if (!str_starts_with($requestBinding, 'v2|' . DelegationBindingProfile::Delegated->value . '|')) {
-            throw new InvalidContractException('Delegation verification requires a Profile D CanonicalBinding.');
+        if (!str_starts_with($requestBinding, 'v2|' . DelegationBindingProfile::WorkloadOnly->value . '|')) {
+            throw new InvalidContractException('Delegation statement verification requires a Profile W CanonicalBinding of the base request.');
         }
     }
 }
