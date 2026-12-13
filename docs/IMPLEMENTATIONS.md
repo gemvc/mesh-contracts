@@ -1,19 +1,25 @@
-# Future implementation mapping
+# Implementation status
 
-No package in this table exists yet. `gemvc/library` does not depend on this package.
+`gemvc/library` does not depend on this package. Family HMAC (`ServiceCall` / `InternalTrust`) is not a mesh authenticator.
 
-| Contract | Module that should implement it | Must not implement it |
+| Status | What |
+|---|---|
+| **Implemented** | This package (contracts). `gemvc/mesh-identity` 0.1.2 implements RS256 `Enrollment`, `Signer`, `SignatureVerifier`, `TrustPolicy`, `WorkloadAuthenticator`, and process-local `ReplayGuard`. |
+| **Specified, not built** | HTTP response authentication in `docs/WIRE.md`. `CanonicalBinding` version 2 field lists for adapters. Publication-time authorization evidence. |
+| **Proposed — Deferred** | Fast Internal Trust HMAC-SHA256 in mesh-identity `docs/adr/ADR-FAST-INTERNAL-TRUST.md`. HMAC is not implemented. |
+| **Does not exist** | `mesh-http`, `mesh-registry`, `mesh-aggregator`, `mesh-sync`, `mesh-rabbitmq`, `mesh-kafka`, distributed replay storage, streaming. |
+
+| Contract | Owner today | Must not implement it |
 |---|---|---|
-| `CapabilitySet`, identities, policies, envelopes | This package only | Any I/O module |
-| `Enrollment`, `Signer`, `SignatureVerifier`, `TrustPolicy`, `WorkloadAuthenticator`, `ReplayGuard` | A later identity module | `gemvc/library` |
-| `UserAuthenticator`, `PermissionEvaluator` | Aggregator or business adapter, calling existing GEMVC JWT when the node is a GEMVC app | A new token format inside the library |
-| `RegistryReader`, `RegistryWriter`, `RegistrySynchronizer` | Registry module. First storage can be a signed file. Later Consul, etcd, or Kubernetes | A consensus implementation |
-| `ServiceResolver`, `InstanceSelector`, `HealthObserver` | Discovery module using a local cache | A per-request remote registry read |
-| `RouteResolver` | Aggregator capability module | `Gemvc\Core\RouteResolver`, which stays `/api/{Service}/{method}` |
-| `SynchronousInvoker` | HTTP module over `gemvc/http-client` | `ServiceCall` (leave it for family HMAC) |
-| `MessagePublisher`, `MessageHandler` | RabbitMQ module, or another queue | The HTTP invoker |
-| `EventPublisher`, `EventHandler`, `EventCursor` | Kafka module, or another log | The command handler |
-| `DocumentationSource`, `SchemaSource` | Docs module over `gemvc/documentation` | The deprecated in-library `ApiDocGenerator` |
-| `DocumentationFederation`, `ClientArtifactSource` | Docs module | Remote `eval` of generated text |
+| `CapabilitySet`, identities, policies, envelopes, `ApplicationPayload`, manifest v2 | This package | Any I/O module |
+| `Enrollment`, `Signer`, `SignatureVerifier`, `TrustPolicy`, `WorkloadAuthenticator`, `ReplayGuard` | `gemvc/mesh-identity` 0.1.2 (RS256) | `gemvc/library` |
+| `UserAuthenticator`, `PermissionEvaluator` | Not implemented. A later aggregator or business adapter may call existing GEMVC JWT when the node is a GEMVC app | A new token format inside the library |
+| `RegistryReader`, `RegistryWriter`, `RegistrySynchronizer` | Not implemented | A consensus implementation |
+| `ServiceResolver`, `InstanceSelector`, `HealthObserver` | Not implemented | A per-request remote registry read |
+| `RouteResolver` (mesh) | Not implemented | `Gemvc\Core\RouteResolver`, which stays `/api/{Service}/{method}` |
+| `SynchronousInvoker` | Not implemented. A later HTTP module may use `gemvc/http-client` | `ServiceCall` (family HMAC) |
+| `MessagePublisher`, `MessageHandler` | Not implemented | The HTTP invoker |
+| `EventPublisher`, `EventHandler`, `EventCursor` | Not implemented | The command handler |
+| `DocumentationSource`, `SchemaSource` | Contracts only; a later docs module may use `gemvc/documentation` | The deprecated in-library `ApiDocGenerator` |
 
 A node installs only the rows it uses. Effective capabilities still require authorization in the membership, not only the installed package.

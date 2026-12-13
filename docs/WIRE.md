@@ -20,7 +20,7 @@ Required: `manifest_version` (2), `network_id`, `service_id`, `contract_version`
 
 Manifest version 1 is rejected. It is not read as version 2.
 
-`public_keys[]`: `kid`, `alg`, `public` (public PEM or certificate text). Rejecting a PEM `PRIVATE KEY` label is a lexical check. It is not cryptographic validation. A future identity implementation must verify the actual public key or certificate. Private keys must never be published.
+`public_keys[]`: `kid`, `alg`, `public` (public PEM or certificate text). Rejecting a PEM `PRIVATE KEY` label is a lexical check. It is not cryptographic validation. `gemvc/mesh-identity` 0.1.2 verifies RSA public PEMs and binds `MemberKeyId` to the SPKI SHA-256. Rejecting a `PRIVATE KEY` label in this package is still only a lexical check. Private keys must never be published.
 
 Every endpoint names `api_service`, `api_method`, `auth` (`public`, `user`, `workload`, `user_and_workload`), `permissions` (required non-empty unless `auth` is `public`), `idempotent`, and optional `input_schema_ref` and `output_schema_ref`. A schema reference is text. It is not required to be JSON Schema.
 
