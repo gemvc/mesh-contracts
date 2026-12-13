@@ -30,6 +30,8 @@ Effective node capabilities are `CapabilitySet::effective($installed, $enabled, 
 
 `AuthorizationPolicy` refuses a non-public requirement with an empty permission list, and refuses `*`.
 
+User delegation (0.4.1 additive, see [DELEGATION.md](DELEGATION.md)): `DelegatorGrant` is issuer-signed authority, not a `NodeCapability`. `UserDelegationClaims` carries identity **roles** separately from permission **scope**. `VerifiedUserContext` is unchanged. Grant revocation uses `GrantRevocationObservation`; it is not membership `ChangeKind::Revoke`. `DelegationBinding` Profile W is domain `http` (mesh-http 0.2.0 field list). Profile D is domain `http-delegation`. Implementations of `DelegatorGrantVerifier`, `UserDelegationIssuer`, and `UserDelegationVerifier` belong in mesh-identity.
+
 ## Registry, discovery, routing
 
 | Interface | Responsibility | Consumers | Future implementation | Failure |
