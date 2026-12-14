@@ -30,6 +30,18 @@ When a schema document is JSON Schema or OpenAPI JSON, `SchemaDocument` still ac
 
 Unknown `auth` or a non-public endpoint with no permissions is a reject.
 
+## Documentation descriptor
+
+Optional. A service definition is valid with no descriptor. Descriptor schema version is `descriptor_version` 1. Any other version is rejected and is not read as version 1.
+
+Required: `descriptor_version`, `service_id`, `path`, `api_version`, `openapi_version`. Optional: `visibility` (`workload` or `public`; omitted means `workload`), `fingerprint` (lowercase SHA-256 hex), `revision` (integer ≥ 1). Unknown fields are rejected, including token and credential fields.
+
+`path` is the on-node path. It begins with `/`, then 1 to 200 characters from `[A-Za-z0-9_./-]`, with no empty, `.`, or `..` segment and no percent-encoding. A trailing slash is an empty segment and is rejected. Absolute URLs, network paths, userinfo, queries, fragments, and backslashes are rejected. The path does not authorize a request.
+
+`api_version` is the API version. `revision` is the descriptor revision. `openapi_version` matches `3.x.y` and is at most 64 bytes. None of these is a Composer package version. The OpenAPI body is not a field. Fingerprint, API version, and OpenAPI version are matched to the end of the string, so a trailing newline is rejected.
+
+This record is not a `ServiceDefinition`. Manifest version 2 is unchanged. Registry storage of the descriptor is not part of this package.
+
 ## Instance record
 
 Required: `service_id`, `instance_id`, `definition_revision`, `base_url`, `not_after`.
