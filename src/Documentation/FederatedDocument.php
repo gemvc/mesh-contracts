@@ -7,7 +7,10 @@ namespace Gemvc\Mesh\Contracts\Documentation;
 use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 use Gemvc\Mesh\Contracts\Support\UtcTimestamp;
 
-/** Merged documentation data. It contains no callbacks and no code to execute. */
+/**
+ * A collection of separate service documents. It is not a merged OpenAPI specification.
+ * It contains no callbacks and no code to execute.
+ */
 final readonly class FederatedDocument
 {
     /** @param list<ServiceDocument> $services */

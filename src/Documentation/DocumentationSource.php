@@ -11,7 +11,8 @@ use Gemvc\Mesh\Contracts\Identity\ServiceId;
  * Supplies one service's OpenAPI document from local source metadata.
  *
  * Consumers: documentation capability.
- * Implementations: an adapter over `gemvc/documentation` OpenAPI export, filtered to published endpoints.
+ * Implementations: an adapter over `gemvc/documentation` OpenAPI export, limited to an explicit publication scope.
+ * The result is one service document, not a merged catalog.
  *
  * @throws RouteNotRegisteredException when the service publishes nothing
  */

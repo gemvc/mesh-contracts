@@ -60,8 +60,8 @@ User delegation (0.4.1 additive, see [DELEGATION.md](DELEGATION.md)): `Delegator
 | `RegistrySynchronizer` | Classify a signed change or snapshot | Synchronization capability | File reload or a watch | `SyncDisposition` is local. No quorum |
 | `HealthObserver` | Store this node's observations | Any node | In-process map | Other nodes may disagree |
 | `InstanceSelector` | Choose one ready, unexpired instance | Discovery | Small policy object | `NoSuitableInstanceException` |
-| `DocumentationSource` | One service OpenAPI document | Documentation capability | Adapter over `gemvc/documentation` | Published endpoints only |
-| `DocumentationFederation` | Merge verified documents | Documentation capability | Aggregator or any node with the capability | Input must already be verified |
+| `DocumentationSource` | One service OpenAPI document | Documentation capability | Adapter over `gemvc/documentation` | Explicit publication scope only |
+| `DocumentationFederation` | Collect verified documents without merging them | Documentation capability | Aggregator or any node with the capability | Input must already be verified. An empty list is rejected |
 | `SchemaSource` | Load one schema document by reference | Documentation and generators | Same | The reference is unparsed. JSON Schema and OpenAPI apply when the document media type says so |
 | `ClientArtifactSource` | Metadata for a generated client | Documentation capability | Later generator package | Does not return source code |
 
